@@ -3,9 +3,15 @@
 
 #pragma once
 
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <algorithm>
 #include <windows.h>
 #include <objidl.h>
 #include <propidl.h>
+using std::min;
+using std::max;
 #include <gdiplus.h>
 #include <string>
 #include "qt/qt_config.h"

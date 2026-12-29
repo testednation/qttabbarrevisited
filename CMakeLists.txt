@@ -23,7 +23,7 @@ target_include_directories(qttabbar_core PUBLIC include src)
 add_executable(qttabbar_tests tests/test_core.cpp)
 target_link_libraries(qttabbar_tests PRIVATE qttabbar_core)
 if(WIN32)
-    target_compile_definitions(qttabbar_core PUBLIC UNICODE _UNICODE WIN32_LEAN_AND_MEAN)
+    target_compile_definitions(qttabbar_core PUBLIC UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX)
     target_link_libraries(qttabbar_tests PRIVATE shell32 advapi32)
 endif()
 

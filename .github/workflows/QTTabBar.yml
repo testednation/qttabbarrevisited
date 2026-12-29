@@ -26,17 +26,23 @@ jobs:
         with:
           fetch-depth: 0
 
+      - name: Configure Win64 (MSVC x64)
+        run: cmake -S . -B build-msvc-x64 -A x64
+
       - name: Build Win64 (MSVC x64)
-        run: |
-          cmake -S . -B build-msvc-x64 -A x64
-          cmake --build build-msvc-x64 --config Release
-          ctest --test-dir build-msvc-x64 -C Release --output-on-failure
+        run: cmake --build build-msvc-x64 --config Release
+
+      - name: Test Win64 (MSVC x64)
+        run: ctest --test-dir build-msvc-x64 -C Release --output-on-failure
+
+      - name: Configure Win32 (MSVC x86)
+        run: cmake -S . -B build-msvc-x86 -A Win32
 
       - name: Build Win32 (MSVC x86)
-        run: |
-          cmake -S . -B build-msvc-x86 -A Win32
-          cmake --build build-msvc-x86 --config Release
-          ctest --test-dir build-msvc-x86 -C Release --output-on-failure
+        run: cmake --build build-msvc-x86 --config Release
+
+      - name: Test Win32 (MSVC x86)
+        run: ctest --test-dir build-msvc-x86 -C Release --output-on-failure
 
       - name: Stage Binaries for Packaging & Inno Setup
         shell: pwsh
