@@ -30,17 +30,17 @@
 #include <vector>
 #include "pstdint.h"
 
-#if defined _M_X64
-#include "hde64/include/hde64.h"
+#if defined(_M_X64) || defined(__x86_64__)
+#include "HDE64/include/hde64.h"
 #elif defined _M_IX86
-#include "hde32/hde32.h"
+#include "HDE32/hde32.h"
 #endif
 
 #include "trampoline.h"
 
 namespace MinHook { namespace
 {
-#if defined _M_X64
+#if defined(_M_X64) || defined(__x86_64__)
 	typedef hde64s hde_t;
 	inline unsigned int hde_disasm(const void* code, hde_t* hs) { return hde64_disasm(code, hs); }
 #elif defined _M_IX86
@@ -80,7 +80,7 @@ namespace MinHook { namespace
 	inline bool	IsInternalJump(void* pTarget, uintptr_t dest);
 	template <typename T>
 	void		AppendTempAddress(uintptr_t address, size_t pos, const T& inst, CREATE_TREMPOLINE_T& ct);
-#if defined _M_X64
+#if defined(_M_X64) || defined(__x86_64__)
 	void		AppendRipRelativeAddress(uint8_t* pInst, size_t pos, const hde_t& hs, CREATE_TREMPOLINE_T& ct);
 #endif
 	inline void	SetJccOpcode(const hde_t& hs, JCC_REL& inst);
@@ -93,7 +93,7 @@ namespace MinHook
 	{
 		assert(("CreateTrampolineFunction", ct.pTarget != NULL));
 
-#if defined _M_X64
+#if defined(_M_X64) || defined(__x86_64__)
 		CALL_ABS call = { 0x15FF, 0x00000000 };
 		JMP_ABS  jmp  = { 0x25FF, 0x00000000 };
 		JCC_ABS  jcc  = { 0x70, 0x02, 0xEB, 0x06, 0x25FF, 0x00000000 };
@@ -130,7 +130,7 @@ namespace MinHook
 
 				finished = true;
 			}
-#if defined _M_X64
+#if defined(_M_X64) || defined(__x86_64__)
 			// Instruction using RIP-relative addressing (ModR/M = 00???101B)
 			else if ((hs.modrm & 0xC7) == 0x05)
 			{
@@ -221,11 +221,11 @@ namespace MinHook
 	bool ResolveTemporaryAddresses(CREATE_TREMPOLINE_T& ct)
 	{
 		assert(("ResolveTemporaryAddresses", ct.pTrampoline != NULL));
-#if defined _M_X64
+#if defined(_M_X64) || defined(__x86_64__)
 		assert(("ResolveTemporaryAddresses", (ct.table.empty() || ct.pTable != NULL)));
 #endif
 
-#if defined _M_X64
+#if defined(_M_X64) || defined(__x86_64__)
 		uintptr_t* pt = reinterpret_cast<uintptr_t*>(ct.pTable); 
 #endif
 		for (std::vector<TEMP_ADDR>::iterator ta = ct.tempAddr.begin();
@@ -237,7 +237,7 @@ namespace MinHook
 			}
 
 			uintptr_t addr;
-#if defined _M_X64
+#if defined(_M_X64) || defined(__x86_64__)
 			if (ta->address < 0x10000)	// Values below 0x10000 are table indices; 0x10000 and above are RIP-relative addresses
 			{
 				addr = reinterpret_cast<uintptr_t>(pt++);
@@ -292,7 +292,7 @@ namespace MinHook { namespace
 	void AppendTempAddress(uintptr_t address, size_t pos, const T& inst, CREATE_TREMPOLINE_T& ct)
 	{
 		TEMP_ADDR ta;
-#if defined _M_X64
+#if defined(_M_X64) || defined(__x86_64__)
 		ta.address  = ct.table.size();
 		ct.table.push_back(address);
 #elif defined _M_IX86
@@ -304,7 +304,7 @@ namespace MinHook { namespace
 		ct.tempAddr.push_back(ta);
 	}
 
-#if defined _M_X64
+#if defined(_M_X64) || defined(__x86_64__)
 	void AppendRipRelativeAddress(uint8_t* pInst, size_t pos, const hde_t& hs, CREATE_TREMPOLINE_T& ct)
 	{
 		TEMP_ADDR ta;

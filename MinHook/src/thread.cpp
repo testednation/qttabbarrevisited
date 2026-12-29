@@ -30,13 +30,13 @@
 #include <vector>
 #include <algorithm>
 #include <windows.h>
-#include <TlHelp32.h>
+#include <tlhelp32.h>
 
 #include "thread.h"
 
 namespace MinHook { namespace
 {
-	// ©“®“I‚ÉCloseHandle‚³‚ê‚éWindowsƒnƒ“ƒhƒ‹
+	// ICloseHandleWindowsnh
 	class ScopedHandle
 	{
 	private:
@@ -63,7 +63,7 @@ namespace MinHook { namespace
 
 }}
 
-// CriticalSection, CriticalSection::ScopedLock ‚ÌÀ‘•
+// CriticalSection, CriticalSection::ScopedLock Ì
 namespace MinHook
 {
 	CriticalSection::CriticalSection()
@@ -98,7 +98,7 @@ namespace MinHook
 	}
 }
 
-// ScopedThreadExclusive ‚ÌÀ‘•
+// ScopedThreadExclusive Ì
 namespace MinHook
 {
 	ScopedThreadExclusive::ScopedThreadExclusive(const std::vector<uintptr_t>& oldIPs, const std::vector<uintptr_t>& newIPs)
@@ -151,7 +151,7 @@ namespace MinHook
 			ScopedHandle hThread = OpenThread(ThreadAccess, FALSE, *tid);
 			SuspendThread(hThread);
 
-			// ‘‚«Š·‚¦”ÍˆÍ“à‚ÅƒXƒŒƒbƒh‚ª’â~‚µ‚½ê‡‚ÍAƒgƒ‰ƒ“ƒ|ƒŠƒ“ŠÖ”‚É§Œä‚ğˆÚ‚·
+			// ÍˆÍ“ÅƒXbh~ê‡ÍAg|ÖÉÚ‚
 			CONTEXT c = { 0 };
 			c.ContextFlags = CONTEXT_CONTROL;
 			if (!GetThreadContext(hThread, &c))
@@ -159,7 +159,7 @@ namespace MinHook
 				return;
 			}
 
-#if defined _M_X64
+#if defined(_M_X64) || defined(__x86_64__)
 			DWORD64& ip = c.Rip;
 #elif defined _M_IX86
 			DWORD& ip = c.Eip;

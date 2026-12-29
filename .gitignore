@@ -825,3 +825,9 @@ MigrationBackup/
 
 # Claude Code local session files
 /.claude/
+
+# Native C/C++ build outputs
+build/
+build-*/
+dist/
+qt_hash_test_tmp.bin

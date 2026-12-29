@@ -1,69 +1,52 @@
 # CLAUDE.md
 
-This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+Guidance for working in `qttabbarrevisited` (v2.0.0 Native C/C++20 Reimplementation).
 
-## What this is
+## Architecture Overview
 
-QTTabBar adds tabbed browsing and other enhancements to Windows Explorer. It's a Windows Explorer **band object / deskband** COM extension (not a standalone app) — it gets loaded into every `explorer.exe` process. This fork targets .NET Framework 4.8 and modern Windows (10/11); it descends from `indiff/qttabbar`, itself a fork of the original Quizo project.
+QTTabBar Revisited is a **zero-dependency native C/C++20 Windows Explorer Shell Extension & Manager** (no .NET Framework, no CLR hosting inside `explorer.exe`, no WPF/WinForms, and zero external runtime DLLs).
 
-## Build
+### Modules
 
-Requires Visual Studio 2022, [WiX Toolset v3.14](https://github.com/wixtoolset/wix3/releases) (for the installer), and NotifyPropertyWeaver (bundled in `Tools\`). Windows-only — build/run everything through PowerShell.
+- `include/qt/` & `src/core/` — Portable C++20 core (compiles on Linux & Windows):
+  - `qt_enums.h/.cpp` — Exact binary-compatible persisted `BindAction` and `MouseChord` contracts (never renumber existing ordinals).
+  - `qt_config.h/.cpp` — 12-category configuration schema with HKCU Registry (`HKCU\Software\QTTabBar\Config\*`) and portable JSON import/export.
+  - `qt_tab_model.h/.cpp` — Tab state machine (insert/close policies, travel history, lock, clone, tear-off, sort, ambiguous disambiguation, closed-tab & recent-file MRU, session serialization, live filter).
+  - `qt_groups.h/.cpp` & `qt_apps.h/.cpp` — Tab groups and user application launcher with `%cd%`, `%c%`, `%d%`, `%f%`, `%s%` variable expansion.
+  - `qt_i18n.h/.cpp` — Zero-dependency parser for `Translations/Lng_QTTabBar_*.xml`.
+  - `qt_encoding.h/.cpp` — Text encoding detector (UTF-8, UTF-16 LE/BE, UTF-32, ASCII, CJK heuristics, binary check).
+  - `qt_hash.h/.cpp` — Pure C++ RFC-compliant streaming MD5, SHA-1, SHA-256, SHA-512 file hasher.
+  - `qt_plugin_api.h` — Pure C ABI native plugin contract (`QTPlugin_Register`).
+- `src/shell/` — Native Win32 COM Shell Extension (`QTTabBar.dll`):
+  - `band_objects.h/.cpp` — COM `BandObjectBase` (`IDeskBand2`, `IObjectWithSite`, `IInputObject`, `IPersistStream`), `QTTabBarBand`, `QTButtonBarBand`, `QTDesktopToolBand`, `QTAutoLoaderBHO`, `QTContextMenuExt`.
+  - `shell_browser.h/.cpp` — RAII `PidlWrapper`, `IShellBrowser`/`IFolderView2` wrapper, Explorer view subclassing.
+  - `hook_engine.h/.cpp` — Thread-safe MinHook inline hooking engine.
+  - `instance_manager.h/.cpp` — `HWND_MESSAGE` + `WM_COPYDATA` cross-process IPC hub.
+  - `plugin_host.h/.cpp` — Native C ABI `.dll` plugin loader.
+  - `dll_exports.cpp` & `QTTabBar.def` — `DllMain`, `DllGetClassObject`, `DllCanUnloadNow`, `DllRegisterServer`, `DllUnregisterServer`.
+- `src/ui/` — Native Win32/GDI+ double-buffered UI (`theme`, `tab_strip`, `button_bar`, `popups`, `hash_dialog`, `options_dialog`).
+- `src/app/` — `QTTabBarManager.exe` (CLI registration, portable JSON config import/export, standalone Options/Hash dialogs, live Explorer Workbench, `--shot` PNG capture).
+- `plugins/` — Built-in native C ABI plugins (`QTClock.dll`, `QTFileTools.dll`).
+- `tests/test_core.cpp` — Automated unit test suite.
+- `installer/QTTabBar.iss` — Unified Inno Setup 6 installer script (x64 & x86).
 
-```powershell
-# Main DLL
-msbuild QTTabBar\QTTabBar.csproj /p:Configuration=Release /p:SolutionDir="$pwd\\"
+## Build & Test
 
-# Full solution
-msbuild "QTTabBar Rebirth.sln" /p:Configuration=Release
+```bash
+# Linux native unit tests
+make test
+
+# Cross-compile Win64 (x86_64) & Win32 (i686) zero-dependency binaries + PE audit
+make all
+
+# Package portable ZIPs + SHA256SUMS.txt
+make dist
 ```
 
-MSI/bootstrapper build steps (WiX `candle`/`light` invocations) are in README.md under "Build" — needed only when packaging a release, not for day-to-day code changes.
-
-## Tests
+On Windows with MSVC / CMake:
 
 ```powershell
-dotnet restore QTTabBar.Tests\QTTabBar.Tests.csproj
-msbuild QTTabBar.Tests\QTTabBar.Tests.csproj /p:Configuration=Release
-dotnet test QTTabBar.Tests\QTTabBar.Tests.csproj --no-build --configuration Release
-
-# Single test
-dotnet test QTTabBar.Tests\QTTabBar.Tests.csproj --no-build --configuration Release --filter "FullyQualifiedName~EnumContractTests.BindAction_GoBack_Is0"
+cmake -S . -B build-x64 -A x64
+cmake --build build-x64 --config Release
+ctest --test-dir build-x64 -C Release --output-on-failure
 ```
-
-MSTest, `net48`. The test project is currently thin (`QTTabBar.Tests\EnumContractTests.cs`, `XmlSerializableFontTests.cs`) and references `QTTabBar.csproj` directly — most of it is UI/COM interop that isn't unit-testable, so tests focus on things that silently corrupt user data if changed carelessly.
-
-**`EnumContractTests` exists because enum ordinals are persisted directly to user settings/registry.** `BindAction` and `MouseChord` values must never be renumbered/reordered — doing so silently corrupts every existing user's keybindings. If you add new enum members, append them; if you touch these enums, update/extend this test rather than removing it.
-
-CI (`.github/workflows/QTTabBar.yml`) runs `nuget restore` → builds the test project → `dotnet test` on every push/PR to `master`, and additionally builds/uploads the release DLL and publishes it on tag pushes. CodeQL (`ql.yml`) runs separately on the main `QTTabBar.csproj`.
-
-## Architecture
-
-### Process model
-QTTabBar is not one executable — it's a DLL (`QTTabBar\QTTabBar.csproj`) registered as a COM deskband/band object that Explorer loads into its own process (potentially many `explorer.exe` / `dllhost.exe` instances at once). `QTTabBarClass` (`QTTabBar\QTTabBarClass.cs`), extending `TabBarBase`, is the main band object entry point. `BandObjectLib` provides the generic COM deskband scaffolding (`IDeskBand2`, `IObjectWithSite`, etc.) that `QTTabBarClass` builds on.
-
-Because the DLL runs *inside* Explorer, most bugs here are about COM lifetime, thread affinity (STA), and not crashing the host process — an unhandled exception can take down the user's Explorer window. Exceptions are logged to `%APPDATA%\QTTabBar\QTTabBarException.log`.
-
-### Native interop layer
-Deep Explorer integration (subclassing list views, tracking navigation, injecting into the shell's internal window messages) requires calling into undocumented/private Windows shell interfaces. This is split across:
-- `QTTabBar\Interop\` — P/Invoke signatures, private shell COM interfaces (`IShellBrowser`, `IFolderView2`, `ITravelLogEntry`, etc.), Win32 structs.
-- `QTTabBar\Common\` — a large embedded copy of the Windows API Code Pack shell library (`ShellObject`, `KnownFolders`, property system, thumbnails) — treat as vendored, not first-party.
-- `QTHookLib` (C++, `vcxproj`) + `MinHook` (C++, vendored inline-hooking library) — a native DLL injected into Explorer to hook window procedures Explorer doesn't expose any other way. `HookLibManager.cs` (`QTTabBar\HookLibManager.cs`) is the managed side: it loads the native hook DLL, registers C-callable delegates (`HookLibCallback`, `NewWindowCallback`) as callbacks, and communicates hook results back across the native/managed boundary.
-- `InstallerHelper` (C++, `vcxproj`) — native custom actions invoked by the WiX installer for COM registration, not part of the runtime app.
-
-When editing anything under `Interop\`/`Common\`/`QTHookLib`, assume the target APIs are undocumented and version-sensitive across Windows releases — test on the actual Explorer shell, not just compile-clean.
-
-### Plugin system
-`QTPluginLib` defines the plugin contract (`IPluginClient`, `IPluginServer`, `IBarButton`/`IBarDropButton`/`IBarCustomItem`, `PluginAttribute`) as a separate assembly so third-party plugin DLLs can reference just the contract. `QTTabBar\PluginManager.cs` and `PluginServer.cs` discover, load, and host plugins at runtime. Built-in plugins live under `Plugins\` (one `csproj` per plugin: `QTClock`, `QTFileTools`, `ShowStatusBar`, `MigemoLoader`, `Memo`, etc.) — each compiles to its own DLL and is loaded the same way a third-party plugin would be. `Plugins\Sample\` is the reference implementation to copy when adding a new plugin.
-
-### Settings & options UI
-User settings persist to the registry (`RegistryUtil.cs`, `StaticReg.cs`, `Config.cs`). The options UI is WPF (`QTTabBar\OptionsDialog\Options0N_*.xaml[.cs]`, one file pair per settings tab: Window, Tabs, Tweaks, Tooltips, General, Appearance, Mouse, Keys, Groups, Apps, ButtonBar, Plugins, Language, About) hosted from a WinForms-based host app (most of the rest of the UI, e.g. `QTabControl.cs`, `Toolbar.cs`, `SubDirTipForm.cs`, is WinForms). Expect to bridge between WPF and WinForms when touching options-related UI.
-
-### Localization
-`Resources_String*.resx`/`.cs` — one resx per built-in language (`de_DE`, `es_ES`, `fr_FR`, `pt_BR`, `ru_RU`, `tr_TR`, plus `zh_CN` handled separately via `Resource_String_zh_CN.*`). `Translations\` (repo root) holds `.xml` runtime-loadable language packs matching `Options13_Language.xaml`'s Import/Export Language feature. `QTTabBar\Multilang\` is unrelated — COM interop for `IMultiLanguage`/charset conversion, not translation content.
-
-## Working conventions
-
-- This is old, actively-being-modernized code (recent history: migrated `AsyncHelper` → `Task.Run`, removed dead code, fixed options-dialog crashes). Favor small, targeted diffs over broad rewrites — the codebase has decades of undocumented Explorer-version-specific behavior baked in, and "obviously dead" code near shell interop is often a workaround for a specific Windows version.
-- Don't touch `QTTabBar\Common\` shell library internals unless the bug is actually there — it's vendored (Windows API Code Pack) rather than original QTTabBar code.
-- `QTTabBar\todo.txt` currently only tracks a pending translation string — not a general task list.

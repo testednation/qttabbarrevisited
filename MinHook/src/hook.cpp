@@ -30,7 +30,7 @@
 #include <vector>
 #include <algorithm>
 #include <functional>
-#include <Windows.h>
+#include <windows.h>
 #include "pstdint.h"
 
 #include "../MinHook.h"
@@ -45,7 +45,7 @@ namespace MinHook { namespace
 	{
 		void*	pTarget;
 		void*	pDetour;
-#if defined _M_X64
+#if defined(_M_X64) || defined(__x86_64__)
 		void*	pRelay;
 #endif
 		void*	pTrampoline;
@@ -176,7 +176,7 @@ namespace MinHook
 				RollbackBuffer();
 				return MH_ERROR_MEMORY_ALLOC;
 			}
-#if defined _M_X64
+#if defined(_M_X64) || defined(__x86_64__)
 			void* pTable = AllocateDataBuffer(pTrampoline, (ct.table.size() + 1) * sizeof(uintptr_t));
 			if (pTable == NULL)
 			{
@@ -186,7 +186,7 @@ namespace MinHook
 #endif
 
 			ct.pTrampoline = pTrampoline;
-#if defined _M_X64
+#if defined(_M_X64) || defined(__x86_64__)
 			ct.pTable = pTable;
 #endif
 			if (!ResolveTemporaryAddresses(ct))
@@ -196,7 +196,7 @@ namespace MinHook
 			}
 
 			memcpy(pTrampoline, &ct.trampoline[ 0 ], ct.trampoline.size());
-#if defined _M_X64
+#if defined(_M_X64) || defined(__x86_64__)
 			if (ct.table.size() != 0)
 			{
 				memcpy(pTable, &ct.table[ 0 ], ct.table.size() * sizeof(uintptr_t));
@@ -214,7 +214,7 @@ namespace MinHook
 			memcpy(pBackup, pTarget, sizeof(JMP_REL));
 
 			// Create the relay function
-#if defined _M_X64
+#if defined(_M_X64) || defined(__x86_64__)
 			void* pRelay = AllocateCodeBuffer(pTarget, sizeof(JMP_ABS));
 			if (pRelay == NULL)
 			{
@@ -230,7 +230,7 @@ namespace MinHook
 			HOOK_ENTRY hook = { 0 };
 			hook.pTarget = pTarget;
 			hook.pDetour = pDetour;
-#if defined _M_X64
+#if defined(_M_X64) || defined(__x86_64__)
 			hook.pRelay  = pRelay;
 #endif
 			hook.pTrampoline = pTrampoline;
@@ -281,7 +281,7 @@ namespace MinHook
 				return MH_ERROR_MEMORY_PROTECT;
 			}
 
-#if defined _M_X64
+#if defined(_M_X64) || defined(__x86_64__)
 			WriteRelativeJump(pHook->pTarget, pHook->pRelay);
 #elif defined _M_IX86
 			WriteRelativeJump(pHook->pTarget, pHook->pDetour);

@@ -29,7 +29,7 @@
 #include <cassert>
 #include <vector>
 #include <algorithm>
-#include <Windows.h>
+#include <windows.h>
 
 #include "buffer.h"
 
@@ -54,7 +54,7 @@ namespace MinHook { namespace
 
 	const size_t BlockSize = 0x10000;
 
-#if defined _M_X64
+#if defined(_M_X64) || defined(__x86_64__)
 	intptr_t gMinAddress;
 	intptr_t gMaxAddress;
 #endif
@@ -65,7 +65,7 @@ namespace MinHook
 {
 	void InitializeBuffer()
 	{
-#if defined _M_X64
+#if defined(_M_X64) || defined(__x86_64__)
 		SYSTEM_INFO si;
 		GetSystemInfo(&si);
 		
@@ -167,7 +167,7 @@ namespace MinHook { namespace
 
 		typedef std::vector<MEMORY_BLOCK>::iterator mb_iter;
 
-#if defined _M_X64
+#if defined(_M_X64) || defined(__x86_64__)
 		intptr_t minAddr = gMinAddress;
 		intptr_t maxAddr = gMaxAddress; 
 		if (pOrigin != NULL)
@@ -183,7 +183,7 @@ namespace MinHook { namespace
 		{
 			mb_iter ib = gMemoryBlocks.begin();
 			mb_iter ie = gMemoryBlocks.end();
-#if defined _M_X64
+#if defined(_M_X64) || defined(__x86_64__)
 			if (pOrigin != NULL)
 			{
 				// Narrow down by address range beforehand
@@ -202,7 +202,7 @@ namespace MinHook { namespace
 
 		// If none found, allocate a new address region
 		void* pAlloc = NULL;
-#if defined _M_X64
+#if defined(_M_X64) || defined(__x86_64__)
 		if (pOrigin != NULL)
 		{
 			// Searching outward from the center of the search range for a free region
@@ -237,7 +237,7 @@ namespace MinHook { namespace
 			block.pAddress = pAlloc;
 			block.protect = protect;
 
-#if defined _M_X64
+#if defined(_M_X64) || defined(__x86_64__)
 			mb_iter i = std::lower_bound(gMemoryBlocks.begin(), gMemoryBlocks.end(), pAlloc);
 #elif defined _M_IX86
 			mb_iter i = gMemoryBlocks.begin();

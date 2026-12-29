@@ -45,7 +45,7 @@ namespace MinHook
 		void*					pTrampoline; 
 		std::vector<char>		trampoline;
 		std::vector<TEMP_ADDR>	tempAddr;
-#if defined _M_X64
+#if defined(_M_X64) || defined(__x86_64__)
 		void*					pTable;
 		std::vector<uintptr_t>	table;
 #endif

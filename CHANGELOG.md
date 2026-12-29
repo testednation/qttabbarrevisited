@@ -1,5 +1,6 @@
 # Changelog
 
+- **2.0.0 (2026)** Complete 100% Native C/C++20 Reimplementation — zero .NET Framework / CLR / WinForms / WPF dependencies. Single zero-dependency `QTTabBar.dll` (Win64 & Win32) implementing all 5 classic COM CLSIDs (`QTTabBar`, `QTButtonBar`, `QTDesktopTool`, `AutoLoader`, `ContextMenuOptions`), integrated thread-safe MinHook engine, `WM_COPYDATA` IPC hub, native GDI+ TabStrip/ButtonBar/Options/PreviewTooltip/SubDirTip/TabSwitcher/FileHashComputer UI, pure C++ MD5/SHA-1/SHA-256/SHA-512 hasher, native XML language pack loader, pure C ABI plugin SDK (`QTClock.dll`, `QTFileTools.dll`), `QTTabBarManager.exe`, and Inno Setup 6 installer.
 - [1.5.9 (2026)](https://github.com/niklas2233/qttabbar/releases/tag/v1.5.9) Fix Windows 11 double-click to go up a level (broke after long Explorer sessions), Back button jumping to Home instead of stepping back, and mouse back/forward (X1/X2) side buttons
 - [1.5.7 (2026)](https://github.com/niklas2233/qttabbar/releases/tag/v1.5.7) Fix back/forward and double-click on Windows 11 native tabs; register the ContextMenuOptions handler
 - [1.5.6.2 (2026)](https://github.com/niklas2233/qttabbar/releases/tag/v1.5.6.2) Upgrade to .NET 4.8; fix options dialog crash and empty window; bars disabled by default; installer restarts Explorer correctly
